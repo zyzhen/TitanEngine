@@ -1,42 +1,30 @@
-# TitanEngine vcpkg portfile
-#
-# FIRST-TIME SETUP
-# ─────────────────
-# 1. Push a tag matching the version (e.g. "v2.0.3") to your GitHub repo,
-#    OR leave HEAD_REF to always track the latest master commit.
-#
-# 2. The first `vcpkg install` with SHA512 set to "0" will fail and print
-#    the correct hash — paste it in place of "0" below.
-#
-# USAGE AS OVERLAY PORT
-# ──────────────────────
-#   vcpkg install titanengine \
-#       --overlay-ports=<path-to-TitanEngine>/ports
-#
-# TitanEngine is a DLL-only library on Windows.
 vcpkg_check_linkage(ONLY_DYNAMIC_LIBRARY)
 
-# Use local source tree when installed as an overlay port.
-# The port lives in <repo>/ports/titanengine, so the repo root is two levels up.
-set(SOURCE_PATH "${CMAKE_CURRENT_LIST_DIR}/../..")
+vcpkg_from_git(
+    OUT_SOURCE_PATH SOURCE_PATH
+    URL             https://github.com/zyzhen/TitanEngine.git
+    REF             31f5a5d83f5fe9130b26c3c334cb8dab77925b89
+)
 
-# The scylla_wrapper_dll git submodule is not fetched by vcpkg_from_github.
-# CMakeLists.txt uses FetchContent as a fallback, so we allow network access
-# during the configure step by explicitly leaving FETCHCONTENT_FULLY_DISCONNECTED
-# unset (vcpkg does not set it by default).
+# vcpkg_from_git does not recurse submodules, and vcpkg sets
+# FETCHCONTENT_FULLY_DISCONNECTED=ON which blocks CMakeLists.txt's
+# FetchContent fallback.  Fetch scylla_wrapper_dll explicitly and place
+# it where CMakeLists.txt expects it.
+vcpkg_from_git(
+    OUT_SOURCE_PATH SCYLLA_SOURCE_PATH
+    URL             https://bitbucket.org/cypherpunk/scylla_wrapper_dll.git
+    REF             4f7892b43dfcf4fda041b03b992541cac1367c2c
+)
+file(COPY "${SCYLLA_SOURCE_PATH}/" DESTINATION "${SOURCE_PATH}/scylla_wrapper_dll")
 
 vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}"
     OPTIONS
-        # Suppress the FetchContent deprecation noise on CMake ≥ 3.30
         -DFETCHCONTENT_QUIET=OFF
 )
 
 vcpkg_cmake_install()
 vcpkg_copy_pdbs()
 
-# Remove the redundant debug/include tree that vcpkg_cmake_install creates
 file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/include")
-
-# Install copyright
 vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")
