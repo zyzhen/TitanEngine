@@ -1,0 +1,7 @@
+titanengine is a Windows-only DLL; use it via CMake find_package:
+
+    find_package(TitanEngine CONFIG REQUIRED)
+    target_link_libraries(my_target PRIVATE TitanEngine::TitanEngine)
+
+The installed header is <TitanEngine.h>.
+Remember to deploy TitanEngine.dll alongside your executable at runtime.
